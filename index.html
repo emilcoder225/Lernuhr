@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lernuhr</title>
+<meta name="theme-color" content="#0b0b0c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lernuhr">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, fokussiert, wie ein Gerät auf dem Schreibtisch
+   IDEA: die mechanische Klappzahl-Uhr
+   PICTURE: große Klappkarten, die beim Wechsel umfallen
+   COLOUR and TYPE: Grafit-Karten, warmweiße Ziffern in Oswald, ein orangener Akzent
+   LAYOUT: Uhr füllt den Bildschirm, Steuerung dezent darunter */
+:root{color-scheme:light dark;--bg:light-dark(#e8e5df,#0b0b0c);--ink:light-dark(#1a1a1c,#ecE8df);--mute:light-dark(#6b6862,#8b877f);--card:#1c1c1f;--card2:#232327;--num:#f2eee5;--acc:#ff6a2b;--line:light-dark(#d4d0c8,#26262a);--btn:light-dark(#fff,#18181b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{padding-top:max(14px,env(safe-area-inset-top))!important;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,14px);flex-wrap:wrap}
+.tabs{display:flex;background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;color:var(--mute);font:600 15px Figtree,sans-serif;padding:0 18px;min-height:40px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.icon{border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px Figtree,sans-serif;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-bottom:max(32px,env(safe-area-inset-bottom))!important;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px max(4vw,12px) 32px;gap:clamp(16px,3vh,32px)}
+.label{font-weight:600;color:var(--mute);font-size:15px;text-align:center;min-height:1.5em}
+.clock{display:flex;align-items:center;justify-content:center;gap:var(--gap);--h:clamp(90px,26vw,300px);--gap:clamp(6px,1.4vw,16px);max-width:100%}
+.clock.long{--h:clamp(70px,19vw,250px)}
+.grp{display:flex;gap:calc(var(--gap)*.5)}
+.colon{display:flex;flex-direction:column;gap:calc(var(--h)*.2)}
+.colon i{width:calc(var(--h)*.06);height:calc(var(--h)*.06);border-radius:50%;background:var(--mute);display:block}
+.d{position:relative;width:calc(var(--h)*.66);height:var(--h);perspective:calc(var(--h)*4);font:600 calc(var(--h)*.82)/1 Oswald,Impact,sans-serif;color:var(--num)}
+.d>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--card)}
+.d .u,.d .fu{top:0;border-radius:calc(var(--h)*.07) calc(var(--h)*.07) 0 0;background:linear-gradient(var(--card2),var(--card))}
+.d .l,.d .fl{bottom:0;border-radius:0 0 calc(var(--h)*.07) calc(var(--h)*.07)}
+.d span{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center}
+.d .l span,.d .fl span{top:-100%}
+.d .fu{transform-origin:50% 100%;z-index:2;backface-visibility:hidden}
+.d .fl{transform-origin:50% 0;z-index:2;transform:rotateX(90deg);backface-visibility:hidden}
+.d.go .fu{animation:fu .3s ease-in forwards}
+.d.go .fl{animation:fl .3s .3s ease-out forwards}
+.d::after{content:"";position:absolute;left:0;right:0;top:50%;height:calc(var(--h)*.012);background:#000;z-index:3;transform:translateY(-50%)}
+.d{filter:drop-shadow(0 calc(var(--h)*.04) calc(var(--h)*.06) rgba(0,0,0,.35))}
+@keyframes fu{to{transform:rotateX(-90deg)}}
+@keyframes fl{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+.date{font:500 clamp(18px,2.6vw,28px) Oswald,sans-serif;letter-spacing:.02em;color:var(--mute);text-align:center}
+.prog{width:min(760px,100%);display:grid;gap:8px}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--acc);border-radius:9px;transition:width .6s}
+.pinfo{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.pinfo strong{color:var(--ink);white-space:nowrap}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.main-btn{background:var(--acc);color:#1a0d05;border:0;border-radius:999px;min-height:52px;padding:0 34px;font:700 17px Figtree,sans-serif;cursor:pointer}
+.setup{width:min(560px,100%);background:var(--btn);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);display:grid;gap:18px}
+.setup h2{margin:0;font:600 clamp(26px,4vw,36px)/1.1 Oswald,sans-serif}
+.setup p{margin:0;color:var(--mute)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+input{font:600 20px Figtree,sans-serif;padding:10px 14px;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=text]{font-size:16px;font-weight:400}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px Figtree,sans-serif;cursor:pointer}
+.sync{align-self:center;font:600 13px Figtree,sans-serif;color:var(--mute);white-space:nowrap;background:none;border:0;min-height:44px;padding:0 6px;cursor:pointer}.sync.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2fbf71;margin-right:6px}
+.now{font:500 clamp(26px,5vw,52px)/1 Oswald,sans-serif;color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.now small{font:600 13px Figtree,sans-serif;color:var(--mute);display:block;margin-bottom:4px}
+body.focus header{display:none}
+body.focus #run .ctrl,body.focus #confirm{display:none}
+body.focus main{padding-top:24px}
+body.focus .clock{--h:clamp(100px,30vw,360px)}body.focus .clock.long{--h:clamp(80px,22vw,300px)}
+#exitF{position:fixed;top:12px;right:12px;z-index:9;opacity:.35}#exitF:hover,#exitF:focus-visible{opacity:1}
+.np{width:min(560px,100%);display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--btn)}
+.npt{flex:1;display:grid;line-height:1.3}
+.npt small{font-size:13px;font-weight:600;color:#1db954}
+.npt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npt span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nplink{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+#npRef,#npFav{padding:0;width:44px;font-size:18px}
+#npFav{font-size:22px;line-height:1}#npFav[aria-pressed=true]{color:#1db954;border-color:#1db954}#npFav:disabled{opacity:.5}
+.eq{display:flex;align-items:flex-end;gap:3px;height:22px;width:22px;flex:none}
+.eq i{flex:1;background:#1db954;border-radius:2px;height:30%;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+.np.idle .eq i{animation:none;background:var(--mute)}
+@keyframes eq{50%{height:100%}}
+body.focus .np{opacity:.8}
+@media(max-width:600px){.nplink{display:none!important}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:60%}}
+.pl{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:6px 22px 6px 8px;border-radius:999px;background:#1db954;color:#06210f;text-decoration:none;font:700 16px Figtree,sans-serif;line-height:1.15}
+.pl small{display:block;font-size:12px;font-weight:600;opacity:.75}
+.plb{width:38px;height:38px;border-radius:50%;background:#06210f;color:#1db954;display:grid;place-items:center;font-size:15px;padding-left:3px}
+.pl:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+body.focus .pl{opacity:.8}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:900px}
+.chips button{border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px Figtree,sans-serif;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button{display:inline-flex;align-items:center;gap:8px}.chips .ct{font:500 14px Oswald,sans-serif;opacity:.75;font-variant-numeric:tabular-nums}
+.chips button.run::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.chips button{max-width:300px}
+.chips .add{border-style:dashed;color:var(--mute)}
+.exhead{display:grid;justify-items:center;gap:2px;text-align:center}
+.exhead b{font:600 clamp(24px,3.4vw,34px)/1.1 Oswald,sans-serif}
+.exhead span{color:var(--mute);font-size:15px}
+.exhead span.soon{color:var(--acc);font-weight:600}
+.bar.day b{background:#2fbf71}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.del{color:#d23a2a}
+body.focus .chips{display:none}
+.done{font:600 clamp(22px,3vw,30px) Oswald,sans-serif;color:var(--acc);text-align:center}
+[hidden]{display:none!important}
+:fullscreen header{opacity:.15;transition:opacity .3s}:fullscreen header:hover{opacity:1}
+@media(max-width:600px){.clock{--h:clamp(56px,20vw,120px)}.clock.long{--h:clamp(44px,15vw,100px)}.tabs button{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.d.go .fu,.d.go .fl{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tClock" aria-selected="true">Uhr</button>
+    <button role="tab" id="tTimer" aria-selected="false">Lernzeit</button>
+  </div>
+  <div class="ctrl">
+    <button class="sync" id="sync" type="button">Verbinde …</button>
+    <button class="icon" id="secBtn">Sekunden: an</button>
+    <button class="icon" id="fsBtn">Vollbild</button>
+  </div>
+</header>
+
+<main>
+  <section id="vClock" style="display:contents">
+    <div class="clock" id="cClock"></div>
+    <div class="date" id="date"></div>
+  </section>
+
+  <section id="vTimer" style="display:contents" hidden>
+    <form class="setup" id="setup">
+      <h2 id="fTitle">Neue Prüfung</h2>
+      <p>Die Zeit läuft nur, solange du auf Start drückst. Alles wird über dein Claude-Konto auf deinen Geräten abgeglichen.</p>
+      <label>Prüfung <input type="text" id="fName" placeholder="z. B. Zivilrecht" maxlength="60" required></label>
+      <div class="row">
+        <label>Lernziel Stunden <input type="number" id="fH" min="0" max="999" value="30" inputmode="numeric"></label>
+        <label>Minuten <input type="number" id="fM" min="0" max="59" value="0" inputmode="numeric"></label>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="row">
+        <label>Prüfungstermin <input type="date" id="fDate"></label>
+        <label>Tagesziel in Stunden <input type="number" id="fDaily" min="0" max="24" step="0.5" placeholder="automatisch" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Ohne Tagesziel rechnet die Seite aus dem Termin aus, wie viel du pro Tag brauchst.</p>
+      <div class="ctrl fbtns">
+        <button class="main-btn" type="submit">Speichern</button>
+        <button class="icon" type="button" id="fCancel">Abbrechen</button>
+        <button class="icon del" type="button" id="fDel">Prüfung löschen</button>
+      </div>
+    </form>
+
+    <div id="run" style="display:contents" hidden>
+      <div class="chips" id="chips" role="group" aria-label="Prüfungen"></div>
+      <div class="exhead"><b id="tName"></b><span id="tDate"></span></div>
+      <div class="now" id="now"></div>
+      <div class="clock" id="cTimer"></div>
+      <div class="done" id="done" hidden>Geschafft! Lernziel erreicht.</div>
+      <div class="prog">
+        <div class="bar"><b id="bar"></b></div>
+        <div class="pinfo"><span>Gesamt: <strong id="learned"></strong></span><span>Ziel: <strong id="goal"></strong></span></div>
+        <div class="bar day"><b id="dbar"></b></div>
+        <div class="pinfo"><span>Heute: <strong id="dLearned"></strong></span><span id="dGoalW">Tagesziel: <strong id="dGoal"></strong></span></div>
+        <div class="hint" id="dHint"></div>
+      </div>
+      <div class="ctrl">
+        <button class="main-btn" id="startBtn">Start</button>
+        <button class="icon" id="editBtn">Bearbeiten</button>
+        <button class="icon" id="resetBtn">Zurücksetzen</button>
+      </div>
+      <div class="label" id="confirm" hidden>
+        <span id="cTxt"></span> <button class="icon" id="yesBtn">Ja</button> <button class="icon" id="noBtn">Nein</button>
+      </div>
+    </div>
+  </section>
+    <a class="pl" href="https://open.spotify.com/playlist/2dRsRZu2EYPjpxg2ehn3Ch" target="_blank" rel="noopener"><span class="plb" aria-hidden="true">▶</span><span><small>Spotify</small>Lernplaylist starten</span></a>
+</main>
+<button class="icon" id="exitF" hidden>Vollbild beenden</button>
+
+<script src="firebase-config.js"></script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let formMode=null;
+const KEY='flipclock-lernzeit-v1';
+let st={exams:[],active:null,log:{},secs:true,mode:'clock'};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const DAY=86400000;
+const okDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+function clean(e,i){return{id:String(e&&e.id||'e'+i).slice(0,40),name:String(e&&e.name||'Prüfung').slice(0,60),goal:Math.max(0,+e.goal||0),rem:Math.max(0,+e.rem||0),date:okDate(e&&e.date),daily:Math.max(0,+e.daily||0),since:e&&+e.since>0?+e.since:null}}
+function migrate(d){
+  if(Array.isArray(d.exams)){
+    const ex=d.exams.map(clean).filter(e=>e.goal>0),act=d.active?String(d.active):null;
+    if(+d.since>0){const a=ex.find(e=>e.id===act);if(a&&!a.since)a.since=+d.since}
+    return {exams:ex,active:act,log:d.log&&typeof d.log==='object'?d.log:{}};
+  }
+  if(+d.goal>0)return {exams:[clean({id:'e1',name:d.name||'Prüfung',goal:d.goal,rem:d.rem,since:d.since},0)],active:'e1',log:{}};
+  return {exams:[],active:null,log:{}};
+}
+Object.assign(st,migrate(st));delete st.since;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let ref=null,busy=false,again=false;
+const shared=()=>({v:3,exams:st.exams,active:st.active,log:st.log,at:st.at||Date.now()});
+const anyRun=()=>st.exams.some(e=>e.since);
+const syncTxt=(t,ok)=>{$('sync').textContent=t;$('sync').classList.toggle('ok',!!ok)};
+async function push(){
+  st.at=Math.max(Date.now(),(st.at||0)+1);save();if(!ref)return;
+  if(busy){again=true;return}
+  busy=true;
+  try{await ref.set(shared());syncTxt('Synchronisiert',true)}
+  catch(e){syncTxt(e&&e.code==='quota_exceeded'?'Speicher voll':'Nur auf diesem Gerät')}
+  busy=false;if(again){again=false;push()}
+}
+/* Abgleich über Firebase (eigenes Projekt, siehe firebase-config.js) */
+let fb=null,unsub=null,signedIn=false,outT=null;
+const FBV='13.4.0';
+async function loadFb(){
+  const C=window.FIREBASE_CONFIG||{};
+  if(!C.apiKey||!C.projectId){syncTxt('Firebase nicht eingerichtet');return null}
+  const [a,au,fs]=await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`)]);
+  const app=a.initializeApp(C);
+  const auth=au.getAuth(app);
+  let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(app)}
+  return {au,fs,auth,db};
+}
+function listen(uid){
+  const {fs,db}=fb;
+  const dref=fs.doc(db,'users',uid,'app','lernzeit');
+  ref={set:d=>fs.setDoc(dref,d)};
+  let first=true;
+  const to=setTimeout(()=>{if(signedIn)syncTxt('Offline – wird später abgeglichen')},10000);
+  unsub=fs.onSnapshot(dref,s=>{
+    if(!s.metadata.fromCache){clearTimeout(to);syncTxt('Synchronisiert',true)}
+    const d=s.exists()?s.data():null;
+    if(!d){if(first&&st.exams.length)push();first=false;return}
+    const needUp=first&&d.v!==3;
+    first=false;
+    if(s.metadata.hasPendingWrites||busy||again)return;
+    if(+d.at&&st.at&&+d.at<st.at){push();return}
+    const wasRun=anyRun();
+    Object.assign(st,migrate(d));st.at=+d.at||st.at;save();
+    if(needUp&&st.exams.length)push();
+    if(wasRun!==anyRun())wake(anyRun());
+    chipsSig=null;tick();
+  },e=>{clearTimeout(to);syncTxt(e&&e.code==='permission-denied'?'Zugriff verweigert – Regeln prüfen':'Abgleich gestört')});
+}
+$('sync').onclick=async()=>{
+  if(!fb)return;
+  const {au,auth}=fb;
+  if(!signedIn){
+    syncTxt('Anmeldung …');
+    const prov=new au.GoogleAuthProvider();
+    try{await au.signInWithPopup(auth,prov)}
+    catch(e){
+      const c=e&&e.code||'';
+      if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){try{await au.signInWithRedirect(auth,prov);return}catch(x){}}
+      syncTxt(c.includes('unauthorized-domain')?'Domain nicht freigegeben':c.includes('popup-closed')||c.includes('cancelled')?'Mit Google anmelden':'Anmeldung fehlgeschlagen');
+    }
+    return;
+  }
+  if($('sync').textContent!=='Abmelden?'){$('sync').textContent='Abmelden?';clearTimeout(outT);outT=setTimeout(()=>syncTxt('Synchronisiert',true),3000);return}
+  clearTimeout(outT);await au.signOut(auth);
+};
+(async()=>{
+  try{
+    fb=await loadFb();if(!fb)return;
+    const {au,auth}=fb;
+    try{await au.setPersistence(auth,au.browserLocalPersistence)}catch(e){}
+    try{await au.getRedirectResult(auth)}catch(e){}
+    au.onAuthStateChanged(auth,u=>{
+      if(unsub){unsub();unsub=null}ref=null;
+      signedIn=!!u;
+      if(!u){syncTxt('Mit Google anmelden');return}
+      syncTxt('Verbinde …');listen(u.uid);
+    });
+  }catch(e){syncTxt('Offline – nur auf diesem Gerät')}
+})();
+
+function makeDigit(){
+  const d=document.createElement('div');d.className='d';
+  d.innerHTML='<div class="u"><span>0</span></div><div class="l"><span>0</span></div><div class="fu"><span>0</span></div><div class="fl"><span>0</span></div>';
+  d.v='0';return d;
+}
+function setDigit(d,v,anim){
+  if(d.v===v)return;
+  const [u,l,fu,fl]=[...d.children].map(c=>c.firstChild);
+  const old=d.v;d.v=v;
+  if(!anim){u.textContent=l.textContent=fu.textContent=fl.textContent=v;return}
+  u.textContent=v;fl.textContent=v;fu.textContent=old;l.textContent=old;
+  d.classList.remove('go');void d.offsetWidth;d.classList.add('go');
+  clearTimeout(d.t);d.t=setTimeout(()=>{l.textContent=v;fu.textContent=v;d.classList.remove('go')},620);
+}
+function render(el,groups){
+  const sig=groups.map(g=>g.length).join(',');
+  if(el.sig!==sig){
+    el.sig=sig;el.innerHTML='';el.digits=[];
+    groups.forEach((g,i)=>{
+      if(i){const c=document.createElement('div');c.className='colon';c.innerHTML='<i></i><i></i>';el.appendChild(c)}
+      const w=document.createElement('div');w.className='grp';
+      for(const ch of g){const d=makeDigit();setDigit(d,ch,false);w.appendChild(d);el.digits.push(d)}
+      el.appendChild(w);
+    });
+    el.classList.toggle('long',groups.join('').length>6||(groups.length===3&&groups[0].length>2));
+    return;
+  }
+  const all=groups.join('');
+  el.digits.forEach((d,i)=>setDigit(d,all[i],true));
+}
+const p2=n=>String(n).padStart(2,'0');
+
+const ex=()=>st.exams.find(e=>e.id===st.active)||null;
+const mid=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+function remaining(e){e=e||ex();if(!e)return 0;return Math.max(0,e.rem-(e.since?Date.now()-e.since:0))}
+function addLog(id,a,b){
+  const L=st.log[id]=st.log[id]&&typeof st.log[id]==='object'?st.log[id]:{};
+  while(a<b){const nx=Math.min(b,new Date(mid(a)).setDate(new Date(mid(a)).getDate()+1));const k=dKey(a);L[k]=(+L[k]||0)+(nx-a);a=nx}
+  const keep=dKey(Date.now()-120*DAY);for(const k in L)if(k<keep)delete L[k];
+}
+function stopRun(e){
+  if(!e||!e.since)return;
+  const used=Math.min(Date.now()-e.since,e.rem);addLog(e.id,e.since,e.since+used);e.rem=Math.max(0,e.rem-used);
+  e.since=null;if(!anyRun())wake(false);
+}
+function today(e){
+  const L=st.log[e.id]||{};let t=+L[dKey(Date.now())]||0;
+  if(e.since)t+=Math.min(Date.now()-Math.max(e.since,mid(Date.now())),e.rem);
+  return Math.max(0,t);
+}
+function daysLeft(e){if(!e.date)return null;const [y,m,d]=e.date.split('-').map(Number);return Math.round((new Date(y,m-1,d).getTime()-mid(Date.now()))/DAY)}
+function fmtDur(ms){const m=Math.floor(Math.max(0,ms)/60000);const h=Math.floor(m/60);return h+' h '+p2(m%60)+' min'}
+
+let audio=null;
+function beep(){try{if(!audio)return;[0,.35,.7].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.2,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.3);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.3)})}catch(e){}}
+
+let lock=null;
+async function wake(on){try{if(on&&'wakeLock' in navigator){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
+
+function tickClock(){
+  const n=new Date();
+  const g=[p2(n.getHours()),p2(n.getMinutes())];if(st.secs)g.push(p2(n.getSeconds()));
+  render($('cClock'),g);
+  $('date').textContent=n.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+let chipsSig=null;
+const hm=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/3600)+':'+p2(Math.floor(s%3600/60))+(st.secs?':'+p2(s%60):'')};
+function drawChips(){
+  const sig=st.exams.map(e=>e.id+'|'+e.name).join(',')+'#'+st.active;
+  if(sig!==chipsSig){chipsSig=sig;
+  const c=$('chips');c.textContent='';
+  for(const e of st.exams){const b=document.createElement('button');b.type='button';b.dataset.id=e.id;b.setAttribute('aria-pressed',e.id===st.active);
+    const n=document.createElement('span');n.textContent=e.name;const t=document.createElement('span');t.className='ct';b.append(n,t);c.appendChild(b)}
+  const a=document.createElement('button');a.type='button';a.className='add';a.dataset.add='1';a.textContent='+ Prüfung';c.appendChild(a);
+  }
+  for(const b of $('chips').querySelectorAll('button[data-id]')){
+    const e=st.exams.find(x=>x.id===b.dataset.id);if(!e)continue;
+    b.classList.toggle('run',!!e.since);b.lastChild.textContent=hm(remaining(e));
+  }
+}
+function openForm(mode){
+  formMode=mode;const e=mode==='edit'?ex():null;
+  $('fTitle').textContent=e?'Prüfung bearbeiten':'Neue Prüfung';
+  $('fName').value=e?e.name:'';$('fH').value=e?Math.floor(e.goal/3600000):30;$('fM').value=e?Math.floor(e.goal%3600000/60000):0;
+  $('fDate').value=e?e.date:'';$('fDaily').value=e&&e.daily?+(e.daily/3600000).toFixed(2):'';
+  $('fCancel').hidden=!st.exams.length;$('fDel').hidden=!e;$('fDel').textContent='Prüfung löschen';
+  $('setup').hidden=false;$('run').hidden=true;
+}
+function tickTimer(){
+  if(formMode)return;
+  if(!st.exams.length){openForm('new');return}
+  if(!ex()){st.active=st.exams[0].id;save()}
+  const e=ex();
+  $('setup').hidden=true;$('run').hidden=false;
+  drawChips();
+  let fin=false;for(const x of st.exams)if(x.since&&remaining(x)<=0){stopRun(x);fin=true}
+  if(fin){push();beep()}
+  let r=remaining(e);
+  const s=Math.ceil(r/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+  const g=[p2(h),p2(m)];if(st.secs)g.push(p2(sec));
+  render($('cTimer'),g);
+  const learned=e.goal-r;
+  $('bar').style.width=Math.min(100,learned/e.goal*100)+'%';
+  $('learned').textContent=fmtDur(learned)+' · '+Math.floor(learned/e.goal*100)+' %';
+  $('goal').textContent=fmtDur(e.goal);
+  $('tName').textContent=e.name;
+  const dl=daysLeft(e),tD=$('tDate');
+  if(dl===null){tD.textContent='Kein Prüfungstermin eingetragen';tD.className=''}
+  else{
+    const ds=new Date(e.date+'T12:00').toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'long'});
+    tD.textContent=dl>1?'Prüfung in '+dl+' Tagen · '+ds:dl===1?'Prüfung morgen · '+ds:dl===0?'Prüfung heute':'Prüfung war am '+ds;
+    tD.className=dl>=0&&dl<=3?'soon':'';
+  }
+  const tl=today(e),need=dl&&dl>0?(r+tl)/dl:0;
+  const dg=e.daily||need;
+  $('dLearned').textContent=fmtDur(tl);
+  $('dGoalW').hidden=!dg;$('dGoal').textContent=fmtDur(dg)+(e.daily?'':' (berechnet)');
+  $('dbar').style.width=(dg?Math.min(100,tl/dg*100):0)+'%';
+  let hint='';
+  if(r<=0)hint='';
+  else if(dg&&tl>=dg)hint='Tagesziel erreicht ✓';
+  else if(e.daily&&need)hint=(need>e.daily+6e4?'Achtung: Um das Ziel bis zur Prüfung zu schaffen, brauchst du '+fmtDur(need)+' pro Tag.':'Im Plan: '+fmtDur(need)+' pro Tag würden bis zur Prüfung reichen.');
+  else if(!dg)hint='Trag einen Prüfungstermin oder ein Tagesziel ein, um deinen Tagesfortschritt zu sehen.';
+  $('dHint').textContent=hint;
+  {const n=new Date();$('now').innerHTML='<small>Uhrzeit</small>';$('now').append(p2(n.getHours())+':'+p2(n.getMinutes())+(st.secs?':'+p2(n.getSeconds()):''))}
+  $('done').hidden=r>0;
+  $('startBtn').hidden=r<=0;
+  $('startBtn').textContent=e.since?'Pause':(r<e.goal?'Weiter':'Start');
+}
+function tick(){st.mode==='clock'?tickClock():tickTimer()}
+
+function setMode(m){
+  st.mode=m;save();
+  $('tClock').setAttribute('aria-selected',m==='clock');$('tTimer').setAttribute('aria-selected',m==='timer');
+  $('vClock').hidden=m!=='clock';$('vTimer').hidden=m!=='timer';
+  tick();
+}
+$('tClock').onclick=()=>setMode('clock');
+$('tTimer').onclick=()=>setMode('timer');
+
+$('secBtn').onclick=()=>{st.secs=!st.secs;save();$('secBtn').textContent='Sekunden: '+(st.secs?'an':'aus');tick()};
+$('secBtn').textContent='Sekunden: '+(st.secs?'an':'aus');
+
+function focusMode(on){document.body.classList.toggle('focus',on);$('exitF').hidden=!on;try{sessionStorage.setItem('fc-focus',on?'1':'')}catch(e){}}
+$('fsBtn').onclick=async()=>{
+  focusMode(true);
+  try{const el=document.documentElement;if(document.fullscreenEnabled&&el.requestFullscreen)await el.requestFullscreen();else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}
+};
+$('exitF').onclick=async()=>{focusMode(false);try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')&&wasFs)focusMode(false);wasFs=!!document.fullscreenElement});
+let wasFs=false;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus'))focusMode(false)});
+
+$('presets').innerHTML=[[1,'1 h'],[2,'2 h'],[5,'5 h'],[10,'10 h'],[20,'20 h'],[30,'30 h'],[50,'50 h']].map(([h,t])=>`<button type="button" data-h="${h}">${t}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){$('fH').value=b.dataset.h;$('fM').value=0}};
+
+$('setup').onsubmit=ev=>{
+  ev.preventDefault();
+  const h=Math.max(0,Math.min(999,parseInt($('fH').value)||0)),m=Math.max(0,Math.min(59,parseInt($('fM').value)||0));
+  const goal=(h*60+m)*60000;if(!goal){$('fH').focus();return}
+  const name=$('fName').value.trim()||'Prüfung',date=okDate($('fDate').value),daily=Math.max(0,Math.min(24,parseFloat(String($('fDaily').value).replace(',','.'))||0))*3600000;
+  if(formMode==='edit'&&ex()){
+    const e=ex();if(e.since){stopRun(e);e.since=Date.now();wake(true)}
+    const learned=e.goal-e.rem;Object.assign(e,{name,goal,rem:Math.max(0,goal-learned),date,daily});
+  }else{
+    const e={id:'e'+Date.now().toString(36),name,goal,rem:goal,date,daily,since:null};st.exams.push(e);st.active=e.id;
+  }
+  formMode=null;chipsSig=null;$('cTimer').sig=null;push();tick();
+};
+$('fCancel').onclick=()=>{formMode=null;tick()};
+$('fDel').onclick=()=>{
+  const b=$('fDel');if(b.textContent!=='Wirklich löschen?'){b.textContent='Wirklich löschen?';return}
+  const e=ex();if(!e)return;
+  st.exams=st.exams.filter(x=>x.id!==e.id);if(!anyRun())wake(false);delete st.log[e.id];st.active=st.exams[0]?st.exams[0].id:null;
+  formMode=null;chipsSig=null;push();tick();
+};
+$('chips').onclick=ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.add){openForm('new');return}
+  if(b.dataset.id===st.active)return;
+  st.active=b.dataset.id;$('confirm').hidden=true;chipsSig=null;$('cTimer').sig=null;push();tick();
+};
+$('startBtn').onclick=()=>{
+  try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  const e=ex();if(!e)return;
+  if(e.since)stopRun(e);else{e.since=Date.now();wake(true)}
+  push();tick();
+};
+$('editBtn').onclick=()=>openForm('edit');
+$('resetBtn').onclick=()=>{const e=ex();$('cTxt').textContent='Fortschritt von „'+(e?e.name:'')+'“ zurücksetzen?';$('confirm').hidden=false};
+$('noBtn').onclick=()=>{$('confirm').hidden=true};
+$('yesBtn').onclick=()=>{const e=ex();if(e){e.since=null;if(!anyRun())wake(false);e.rem=e.goal;delete st.log[e.id]}chipsSig=null;push();$('confirm').hidden=true;tick()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&anyRun())wake(true)});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&st.mode==='timer'&&!$('run').hidden&&e.target.tagName!=='INPUT'){e.preventDefault();$('startBtn').click()}});
+
+
+
+setMode(st.mode==='timer'?'timer':'clock');
+setInterval(tick,250);
+}
+</script>
+</body>
+</html>
