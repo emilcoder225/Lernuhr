@@ -33,8 +33,8 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important;display:flex;jus
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 main{padding-bottom:max(32px,env(safe-area-inset-bottom))!important;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px max(4vw,12px) 32px;gap:clamp(16px,3vh,32px)}
 .label{font-weight:600;color:var(--mute);font-size:15px;text-align:center;min-height:1.5em}
-.clock{display:flex;align-items:center;justify-content:center;gap:var(--gap);--h:clamp(90px,26vw,300px);--gap:clamp(6px,1.4vw,16px);max-width:100%}
-.clock.long{--h:clamp(70px,19vw,250px)}
+.clock{display:flex;align-items:center;justify-content:center;gap:var(--gap);--h:calc(clamp(90px,26vw,300px)*var(--sz,1));--gap:clamp(6px,1.4vw,16px);max-width:100%}
+.clock.long{--h:calc(clamp(70px,19vw,250px)*var(--sz,1))}
 .grp{display:flex;gap:calc(var(--gap)*.5)}
 .colon{display:flex;flex-direction:column;gap:calc(var(--h)*.2)}
 .colon i{width:calc(var(--h)*.06);height:calc(var(--h)*.06);border-radius:50%;background:var(--mute);display:block}
@@ -75,7 +75,7 @@ input[type=text]{font-size:16px;font-weight:400}
 body.focus header{display:none}
 body.focus #run .ctrl,body.focus #confirm{display:none}
 body.focus main{padding-top:24px}
-body.focus .clock{--h:clamp(100px,30vw,360px)}body.focus .clock.long{--h:clamp(80px,22vw,300px)}
+body.focus .clock{--h:calc(clamp(100px,30vw,360px)*var(--sz,1))}body.focus .clock.long{--h:calc(clamp(80px,22vw,300px)*var(--sz,1))}
 #exitF{position:fixed;top:12px;right:12px;z-index:9;opacity:.35}#exitF:hover,#exitF:focus-visible{opacity:1}
 .np{width:min(560px,100%);display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--btn)}
 .npt{flex:1;display:grid;line-height:1.3}
@@ -117,8 +117,28 @@ body.focus .chips{display:none}
 .done{font:600 clamp(22px,3vw,30px) Oswald,sans-serif;color:var(--acc);text-align:center}
 [hidden]{display:none!important}
 :fullscreen header{opacity:.15;transition:opacity .3s}:fullscreen header:hover{opacity:1}
-@media(max-width:600px){.clock{--h:clamp(56px,20vw,120px)}.clock.long{--h:clamp(44px,15vw,100px)}.tabs button{padding:0 14px}}
+@media(max-width:600px){.clock{--h:calc(clamp(56px,20vw,120px)*var(--sz,1))}.clock.long{--h:calc(clamp(44px,15vw,100px)*var(--sz,1))}.tabs button{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){.d.go .fu,.d.go .fl{animation:none}}
+/* Wochenziel und Ruhetage */
+#wk{display:grid;gap:8px}
+.bar.week b{background:#4f8cff}
+.fld{display:grid;gap:6px;font-weight:600;font-size:14px}
+#fRest button{padding:0 12px;min-width:46px}
+#fRest button[aria-pressed=true],.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Fokus-Modus: nur Prüfung, Timer und Start/Pause */
+body.zen #run .ctrl{display:flex}
+body.zen #editBtn,body.zen #resetBtn,body.zen #zenBtn,body.zen .pl,body.zen .now,body.zen .exhead span,body.zen .pinfo,body.zen #dHint,body.zen .bar.day,body.zen #wk{display:none}
+body.zen .prog{opacity:.7}
+/* Design-Dialog */
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--btn);color:var(--ink);padding:clamp(18px,3vw,28px);width:min(520px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 14px;font:600 clamp(26px,4vw,34px)/1.1 Oswald,sans-serif}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px Figtree,sans-serif;cursor:pointer}
+.opts .sw{width:44px;padding:0;background:var(--c);border-color:transparent}
+.opts .sw[aria-pressed=true]{background:var(--c);border-color:transparent;outline:3px solid var(--ink);outline-offset:2px}
+.dgrp{display:grid;gap:8px;margin-bottom:16px}
+.dgrp>span{font-weight:600;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -129,6 +149,7 @@ body.focus .chips{display:none}
   </div>
   <div class="ctrl">
     <button class="sync" id="sync" type="button">Verbinde …</button>
+    <button class="icon" id="dsgBtn" type="button">Design</button>
     <button class="icon" id="secBtn">Sekunden: an</button>
     <button class="icon" id="fsBtn">Vollbild</button>
   </div>
@@ -154,7 +175,9 @@ body.focus .chips{display:none}
         <label>Prüfungstermin <input type="date" id="fDate"></label>
         <label>Tagesziel in Stunden <input type="number" id="fDaily" min="0" max="24" step="0.5" placeholder="automatisch" inputmode="decimal"></label>
       </div>
-      <p class="hint">Ohne Tagesziel rechnet die Seite aus dem Termin aus, wie viel du pro Tag brauchst.</p>
+      <label>Wochenziel in Stunden <input type="number" id="fWeek" min="0" max="168" step="0.5" placeholder="optional" inputmode="decimal"></label>
+      <div class="fld"><span>Ruhetage (zählen nicht als Lerntage)</span><div class="presets" id="fRest"></div></div>
+      <p class="hint">Ohne Tagesziel rechnet die Seite es aus Wochenziel oder Prüfungstermin aus. Ruhetage werden dabei übersprungen. Die Woche läuft von Montag bis Sonntag.</p>
       <div class="ctrl fbtns">
         <button class="main-btn" type="submit">Speichern</button>
         <button class="icon" type="button" id="fCancel">Abbrechen</button>
@@ -174,9 +197,14 @@ body.focus .chips{display:none}
         <div class="bar day"><b id="dbar"></b></div>
         <div class="pinfo"><span>Heute: <strong id="dLearned"></strong></span><span id="dGoalW">Tagesziel: <strong id="dGoal"></strong></span></div>
         <div class="hint" id="dHint"></div>
+        <div id="wk" hidden>
+          <div class="bar week"><b id="wbar"></b></div>
+          <div class="pinfo"><span>Diese Woche: <strong id="wLearned"></strong></span><span>Wochenziel: <strong id="wGoal"></strong></span></div>
+        </div>
       </div>
       <div class="ctrl">
         <button class="main-btn" id="startBtn">Start</button>
+        <button class="icon" id="zenBtn" type="button">Fokus</button>
         <button class="icon" id="editBtn">Bearbeiten</button>
         <button class="icon" id="resetBtn">Zurücksetzen</button>
       </div>
@@ -188,6 +216,16 @@ body.focus .chips{display:none}
     <a class="pl" href="https://open.spotify.com/playlist/2dRsRZu2EYPjpxg2ehn3Ch" target="_blank" rel="noopener"><span class="plb" aria-hidden="true">▶</span><span><small>Spotify</small>Lernplaylist starten</span></a>
 </main>
 <button class="icon" id="exitF" hidden>Vollbild beenden</button>
+
+<dialog id="dsg" aria-labelledby="dsgT">
+  <h2 id="dsgT">Design</h2>
+  <div class="dgrp"><span>Modus</span><div class="opts" id="oTheme"></div></div>
+  <div class="dgrp"><span>Akzentfarbe</span><div class="opts" id="oAccent"></div></div>
+  <div class="dgrp"><span>Uhr-Stil</span><div class="opts" id="oStyle"></div></div>
+  <div class="dgrp"><span>Uhrgröße</span><div class="opts" id="oSize"></div></div>
+  <p class="hint">Gilt nur für dieses Gerät und verändert deine Lernzeit nicht.</p>
+  <div class="ctrl"><button class="main-btn" id="dsgClose" type="button">Fertig</button></div>
+</dialog>
 
 <script src="firebase-config.js"></script>
 <script>
@@ -202,7 +240,7 @@ let st={exams:[],active:null,log:{},secs:true,mode:'clock'};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const DAY=86400000;
 const okDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
-function clean(e,i){return{id:String(e&&e.id||'e'+i).slice(0,40),name:String(e&&e.name||'Prüfung').slice(0,60),goal:Math.max(0,+e.goal||0),rem:Math.max(0,+e.rem||0),date:okDate(e&&e.date),daily:Math.max(0,+e.daily||0),since:e&&+e.since>0?+e.since:null}}
+function clean(e,i){return{id:String(e&&e.id||'e'+i).slice(0,40),name:String(e&&e.name||'Prüfung').slice(0,60),goal:Math.max(0,+e.goal||0),rem:Math.max(0,+e.rem||0),date:okDate(e&&e.date),daily:Math.max(0,+e.daily||0),weekly:Math.max(0,+e.weekly||0),rest:Array.isArray(e&&e.rest)?[...new Set(e.rest.map(Number).filter(n=>n>=0&&n<=6))]:[],since:e&&+e.since>0?+e.since:null}}
 function migrate(d){
   if(Array.isArray(d.exams)){
     const ex=d.exams.map(clean).filter(e=>e.goal>0),act=d.active?String(d.active):null;
@@ -346,13 +384,17 @@ function today(e){
   return Math.max(0,t);
 }
 function daysLeft(e){if(!e.date)return null;const [y,m,d]=e.date.split('-').map(Number);return Math.round((new Date(y,m-1,d).getTime()-mid(Date.now()))/DAY)}
+const wdOf=t=>(new Date(t).getDay()+6)%7;
+function studyDays(e,n){const w=wdOf(Date.now()),r=e.rest||[];let c=0;for(let i=0;i<n;i++)if(!r.includes((w+i)%7))c++;return c}
+function weekDaysLeft(e){const w=wdOf(Date.now()),r=e.rest||[];let c=0;for(let d=w;d<7;d++)if(!r.includes(d))c++;return c}
+function weekLearned(e){const L=st.log[e.id]||{},n=new Date(),w=wdOf(n);let s=0;for(let i=0;i<w;i++)s+=+L[dKey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-w+i))]||0;return s+today(e)}
 function fmtDur(ms){const m=Math.floor(Math.max(0,ms)/60000);const h=Math.floor(m/60);return h+' h '+p2(m%60)+' min'}
 
 let audio=null;
 function beep(){try{if(!audio)return;[0,.35,.7].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.2,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.3);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.3)})}catch(e){}}
 
 let lock=null;
-async function wake(on){try{if(on&&'wakeLock' in navigator){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
+async function wake(on){try{const want=on||document.body.classList.contains('focus');if(want&&'wakeLock' in navigator){if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
 
 function tickClock(){
   const n=new Date();
@@ -375,11 +417,17 @@ function drawChips(){
     b.classList.toggle('run',!!e.since);b.lastChild.textContent=hm(remaining(e));
   }
 }
+let restSel=[];
+const DN=['Mo','Di','Mi','Do','Fr','Sa','So'];
+function drawRest(){$('fRest').innerHTML=DN.map((n,i)=>`<button type="button" data-d="${i}" aria-pressed="${restSel.includes(i)}">${n}</button>`).join('')}
+$('fRest').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=+b.dataset.d;restSel=restSel.includes(d)?restSel.filter(x=>x!==d):[...restSel,d];drawRest()};
 function openForm(mode){
   formMode=mode;const e=mode==='edit'?ex():null;
   $('fTitle').textContent=e?'Prüfung bearbeiten':'Neue Prüfung';
   $('fName').value=e?e.name:'';$('fH').value=e?Math.floor(e.goal/3600000):30;$('fM').value=e?Math.floor(e.goal%3600000/60000):0;
   $('fDate').value=e?e.date:'';$('fDaily').value=e&&e.daily?+(e.daily/3600000).toFixed(2):'';
+  $('fWeek').value=e&&e.weekly?+(e.weekly/3600000).toFixed(2):'';
+  restSel=e?(e.rest||[]).slice():[];drawRest();
   $('fCancel').hidden=!st.exams.length;$('fDel').hidden=!e;$('fDel').textContent='Prüfung löschen';
   $('setup').hidden=false;$('run').hidden=true;
 }
@@ -408,16 +456,23 @@ function tickTimer(){
     tD.textContent=dl>1?'Prüfung in '+dl+' Tagen · '+ds:dl===1?'Prüfung morgen · '+ds:dl===0?'Prüfung heute':'Prüfung war am '+ds;
     tD.className=dl>=0&&dl<=3?'soon':'';
   }
-  const tl=today(e),need=dl&&dl>0?(r+tl)/dl:0;
-  const dg=e.daily||need;
+  const tl=today(e),isRest=(e.rest||[]).includes(wdOf(Date.now()));
+  let need=0;if(dl&&dl>0){const sd=studyDays(e,dl);need=sd?(r+tl)/sd:0}
+  let wl=0,wdg=0;
+  if(e.weekly){wl=weekLearned(e);if(!isRest){const left=weekDaysLeft(e);wdg=left?Math.max(0,(e.weekly-(wl-tl))/left):0}}
+  const dg=isRest?0:(e.daily||(e.weekly?wdg:need));
   $('dLearned').textContent=fmtDur(tl);
   $('dGoalW').hidden=!dg;$('dGoal').textContent=fmtDur(dg)+(e.daily?'':' (berechnet)');
   $('dbar').style.width=(dg?Math.min(100,tl/dg*100):0)+'%';
+  $('wk').hidden=!e.weekly;
+  if(e.weekly){$('wbar').style.width=Math.min(100,wl/e.weekly*100)+'%';$('wLearned').textContent=fmtDur(wl);$('wGoal').textContent=fmtDur(e.weekly)}
   let hint='';
   if(r<=0)hint='';
+  else if(isRest)hint='Heute ist Ruhetag – Pause gehört zum Plan.';
+  else if(e.weekly&&wl>=e.weekly)hint='Wochenziel erreicht ✓';
   else if(dg&&tl>=dg)hint='Tagesziel erreicht ✓';
-  else if(e.daily&&need)hint=(need>e.daily+6e4?'Achtung: Um das Ziel bis zur Prüfung zu schaffen, brauchst du '+fmtDur(need)+' pro Tag.':'Im Plan: '+fmtDur(need)+' pro Tag würden bis zur Prüfung reichen.');
-  else if(!dg)hint='Trag einen Prüfungstermin oder ein Tagesziel ein, um deinen Tagesfortschritt zu sehen.';
+  else if(e.daily&&need)hint=(need>e.daily+6e4?'Achtung: Um das Ziel bis zur Prüfung zu schaffen, brauchst du '+fmtDur(need)+' pro Lerntag.':'Im Plan: '+fmtDur(need)+' pro Lerntag würden bis zur Prüfung reichen.');
+  else if(!dg&&!e.weekly)hint='Trag einen Prüfungstermin, ein Tages- oder Wochenziel ein, um deinen Fortschritt zu sehen.';
   $('dHint').textContent=hint;
   {const n=new Date();$('now').innerHTML='<small>Uhrzeit</small>';$('now').append(p2(n.getHours())+':'+p2(n.getMinutes())+(st.secs?':'+p2(n.getSeconds()):''))}
   $('done').hidden=r>0;
@@ -438,11 +493,13 @@ $('tTimer').onclick=()=>setMode('timer');
 $('secBtn').onclick=()=>{st.secs=!st.secs;save();$('secBtn').textContent='Sekunden: '+(st.secs?'an':'aus');tick()};
 $('secBtn').textContent='Sekunden: '+(st.secs?'an':'aus');
 
-function focusMode(on){document.body.classList.toggle('focus',on);$('exitF').hidden=!on;try{sessionStorage.setItem('fc-focus',on?'1':'')}catch(e){}}
-$('fsBtn').onclick=async()=>{
-  focusMode(true);
+function focusMode(on,zen){document.body.classList.toggle('focus',on);document.body.classList.toggle('zen',!!on&&!!zen);$('exitF').hidden=!on;$('exitF').textContent=zen?'Fokus beenden':'Vollbild beenden';try{sessionStorage.setItem('fc-focus',on?'1':'')}catch(e){}wake(anyRun())}
+async function enterFocus(zen){
+  focusMode(true,zen);
   try{const el=document.documentElement;if(document.fullscreenEnabled&&el.requestFullscreen)await el.requestFullscreen();else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}
-};
+}
+$('fsBtn').onclick=()=>enterFocus(false);
+$('zenBtn').onclick=()=>enterFocus(true);
 $('exitF').onclick=async()=>{focusMode(false);try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')&&wasFs)focusMode(false);wasFs=!!document.fullscreenElement});
 let wasFs=false;
@@ -455,12 +512,12 @@ $('setup').onsubmit=ev=>{
   ev.preventDefault();
   const h=Math.max(0,Math.min(999,parseInt($('fH').value)||0)),m=Math.max(0,Math.min(59,parseInt($('fM').value)||0));
   const goal=(h*60+m)*60000;if(!goal){$('fH').focus();return}
-  const name=$('fName').value.trim()||'Prüfung',date=okDate($('fDate').value),daily=Math.max(0,Math.min(24,parseFloat(String($('fDaily').value).replace(',','.'))||0))*3600000;
+  const name=$('fName').value.trim()||'Prüfung',date=okDate($('fDate').value),daily=Math.max(0,Math.min(24,parseFloat(String($('fDaily').value).replace(',','.'))||0))*3600000,weekly=Math.max(0,Math.min(168,parseFloat(String($('fWeek').value).replace(',','.'))||0))*3600000,rest=restSel.slice();
   if(formMode==='edit'&&ex()){
     const e=ex();if(e.since){stopRun(e);e.since=Date.now();wake(true)}
-    const learned=e.goal-e.rem;Object.assign(e,{name,goal,rem:Math.max(0,goal-learned),date,daily});
+    const learned=e.goal-e.rem;Object.assign(e,{name,goal,rem:Math.max(0,goal-learned),date,daily,weekly,rest});
   }else{
-    const e={id:'e'+Date.now().toString(36),name,goal,rem:goal,date,daily,since:null};st.exams.push(e);st.active=e.id;
+    const e={id:'e'+Date.now().toString(36),name,goal,rem:goal,date,daily,weekly,rest,since:null};st.exams.push(e);st.active=e.id;
   }
   formMode=null;chipsSig=null;$('cTimer').sig=null;push();tick();
 };
@@ -487,10 +544,41 @@ $('editBtn').onclick=()=>openForm('edit');
 $('resetBtn').onclick=()=>{const e=ex();$('cTxt').textContent='Fortschritt von „'+(e?e.name:'')+'“ zurücksetzen?';$('confirm').hidden=false};
 $('noBtn').onclick=()=>{$('confirm').hidden=true};
 $('yesBtn').onclick=()=>{const e=ex();if(e){e.since=null;if(!anyRun())wake(false);e.rem=e.goal;delete st.log[e.id]}chipsSig=null;push();$('confirm').hidden=true;tick()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&anyRun())wake(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(anyRun())});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&st.mode==='timer'&&!$('run').hidden&&e.target.tagName!=='INPUT'){e.preventDefault();$('startBtn').click()}});
 
 
+
+/* Design: nur lokal pro Gerät, eigener Speicherschlüssel */
+const PK='flipclock-prefs-v1';
+const THEMES=[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']];
+const ACCENTS=[['orange','#ff6a2b','Orange'],['blau','#4f8cff','Blau'],['gruen','#2fbf71','Grün'],['violett','#9b6bff','Violett'],['rosa','#ff5d8f','Rosa']];
+const STYLES=[['grafit','Grafit',['#1c1c1f','#232327','#f2eee5']],['schwarz','Schwarz',['#000','#0a0a0a','#ffffff']],['papier','Papier',['#f1ede4','#fffdf8','#1a1a1c']],['nacht','Nachtblau',['#14213d','#1b2c52','#f1f5ff']]];
+const SIZES=[['s','Klein',.7],['m','Mittel',.85],['l','Groß',1]];
+let P={theme:'auto',accent:'orange',style:'grafit',size:'l'};
+try{Object.assign(P,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}
+function applyP(){
+  const r=document.documentElement;
+  P.theme==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',P.theme);
+  const a=ACCENTS.find(x=>x[0]===P.accent)||ACCENTS[0];r.style.setProperty('--acc',a[1]);
+  const t=(STYLES.find(x=>x[0]===P.style)||STYLES[0])[2];r.style.setProperty('--card',t[0]);r.style.setProperty('--card2',t[1]);r.style.setProperty('--num',t[2]);
+  r.style.setProperty('--sz',(SIZES.find(x=>x[0]===P.size)||SIZES[2])[2]);
+}
+function drawP(){
+  const pr=(id,arr,key,fn)=>{$(id).innerHTML=arr.map(x=>fn(x,x[0]===P[key])).join('')};
+  pr('oTheme',THEMES,'theme',(x,on)=>`<button type="button" data-k="theme" data-v="${x[0]}" aria-pressed="${on}">${x[1]}</button>`);
+  pr('oAccent',ACCENTS,'accent',(x,on)=>`<button type="button" class="sw" style="--c:${x[1]}" data-k="accent" data-v="${x[0]}" aria-label="${x[2]}" aria-pressed="${on}"></button>`);
+  pr('oStyle',STYLES,'style',(x,on)=>`<button type="button" data-k="style" data-v="${x[0]}" aria-pressed="${on}">${x[1]}</button>`);
+  pr('oSize',SIZES,'size',(x,on)=>`<button type="button" data-k="size" data-v="${x[0]}" aria-pressed="${on}">${x[1]}</button>`);
+}
+$('dsg').onclick=ev=>{
+  const b=ev.target.closest('button[data-k]');
+  if(b){P[b.dataset.k]=b.dataset.v;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}applyP();drawP();return}
+  if(ev.target===$('dsg'))$('dsg').close();
+};
+$('dsgBtn').onclick=()=>{drawP();$('dsg').showModal()};
+$('dsgClose').onclick=()=>$('dsg').close();
+applyP();
 
 setMode(st.mode==='timer'?'timer':'clock');
 setInterval(tick,250);
