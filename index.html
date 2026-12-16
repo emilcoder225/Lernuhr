@@ -127,8 +127,9 @@ body.focus .chips{display:none}
 #fRest button[aria-pressed=true],.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* Fokus-Modus: nur Prüfung, Timer und Start/Pause */
 body.zen #run .ctrl{display:flex}
-body.zen #editBtn,body.zen #resetBtn,body.zen #zenBtn,body.zen .pl,body.zen .now,body.zen .exhead span,body.zen .pinfo,body.zen #dHint,body.zen .bar.day,body.zen #wk{display:none}
+body.zen #editBtn,body.zen #resetBtn,body.zen #zenBtn,body.zen .pl,body.zen .exhead span,body.zen .pinfo,body.zen #dHint,body.zen .bar.day,body.zen #wk{display:none}
 body.zen .prog{opacity:.7}
+body.zen .now{font-size:clamp(18px,4vw,28px);color:var(--mute)}body.zen .now small{display:none}
 /* Design-Dialog */
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--btn);color:var(--ink);padding:clamp(18px,3vw,28px);width:min(520px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}

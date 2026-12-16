@@ -1,5 +1,5 @@
 // Lernuhr – Offline-Speicher. Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'lernuhr-v3';
+const CACHE = 'lernuhr-v4';
 const SHELL = ['./', './index.html', './firebase-config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
